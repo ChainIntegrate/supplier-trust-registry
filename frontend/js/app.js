@@ -32,14 +32,16 @@ const ABI = REGISTRY_ABI_JSON;
 // iframe "genitore".
 // =======================================================================
 import { ethers } from "/shared/ethers/6.13.4/ethers.min.js";
-// UP Wallet tramite WalletConnect, in alternativa all'estensione (js/walletconnect.js)
-import { connectUpWallet, resumeUpWallet, hasUpWalletSession } from "./walletconnect.js";
+// Scelta del wallet: estensioni annunciate con EIP-6963 (UP Wallet, Universal
+// Profiles, …) e UP Wallet sul telefono tramite WalletConnect (js/wallets.js)
+import { pickWallet, restoreWallet, rememberWallet, forgetWallet, isContractAccount, isUnsupportedChainError, WALLETCONNECT_ID } from "./wallets.js";
 
 // =======================================================================
 // STATO GLOBALE
 // =======================================================================
 const state = {
-  walletProvider: null,   // provider EIP-1193 scelto: estensione UP (window.lukso) o UP Wallet (WalletConnect)
+  walletProvider: null,   // provider EIP-1193 del wallet scelto (EIP-6963, window.lukso o WalletConnect)
+  walletId: null,         // rdns del wallet scelto, "window.lukso" o "walletconnect": ricordato dopo l'accesso
   ethersProvider: null,
   readOnlyProvider: null, // Blockscout, solo per letture — separato dal provider dell'estensione UP
   signer: null,
@@ -281,22 +283,25 @@ const I18N = {
     pageTitle: "Supplier Trust Registry — ChainIntegrate",
     connecting: "Caricamento in corso…",
     welcomeTitle: "Benvenuto nel Supplier Trust Registry",
-    welcomeDesc: "Accedi con il tuo Universal Profile per aprire i tuoi registri fornitori.",
+    welcomeDesc: "Accedi con la Universal Profile della tua azienda per aprire i tuoi registri fornitori: con l'estensione UP Wallet o Universal Profiles, oppure con UP Wallet sul telefono.",
     readOnlyBanner: "Stai consultando questo registro in sola lettura: vedi i contenuti pubblici. Per gestire i tuoi registri, accedi con il tuo Universal Profile.",
     shareLinkBtn: "Condividi link",
     linkCopied: "Link copiato. Chi lo apre vede i contenuti pubblici del registro, anche senza accedere.",
     copyThisLink: "Copia questo link:",
     wrongNetworkTitle: "Rete non corretta",
-    wrongNetworkDesc: "L'estensione Universal Profile è collegata a un'altra rete (ID {chainId}). Il registro funziona sulla rete principale LUKSO.",
+    wrongNetworkDesc: "Il wallet è collegato a un'altra rete (ID {chainId}). Il registro funziona sulla rete principale LUKSO.",
     switchNetworkBtn: "Passa alla rete LUKSO",
-    switchNetworkFailed: "Non è stato possibile cambiare rete automaticamente: selezionala dall'estensione Universal Profile e ricarica la pagina.",
+    switchNetworkFailed: "Non è stato possibile cambiare rete automaticamente: selezionala nel wallet e ricarica la pagina.",
     connectRejectedTitle: "Accesso annullato",
     connectRejectedDesc: "La richiesta è stata annullata nell'app Universal Profile. Puoi riprovare quando vuoi.",
     loadFailedTitle: "Caricamento non riuscito",
     loadFailedDesc: "Non è stato possibile caricare i dati. Controlla la connessione e riprova tra qualche istante.",
     retryBtn: "Riprova",
-    connectButton: "Accedi con Universal Profile",
-    connectUpWalletButton: "Accedi con UP Wallet",
+    connectButton: "Accedi",
+    notUpTitle: "Serve una Universal Profile",
+    notUpDesc: "L'account {account} non è una Universal Profile. Accedi con la Universal Profile della tua azienda: con l'estensione UP Wallet, con l'estensione Universal Profiles o con UP Wallet sul telefono.",
+    otherWalletBtn: "Scegli un altro wallet",
+    switchNetworkInWallet: "Il wallet non permette di cambiare rete dal sito: scegli la rete LUKSO nel wallet, poi ricarica la pagina.",
     upWalletError: "Collegamento con UP Wallet non riuscito: {msg}",
     logoutBtn: "Esci",
     averagesLabel: "Media",
@@ -310,7 +315,6 @@ const I18N = {
     footerTelegram: "Assistenza via Telegram",
     backToTopLabel: "Torna su",
     howItWorksLabel: "Come funziona",
-    noExtension: "Per accedere serve l'estensione Universal Profile nel browser, oppure UP Wallet (\"Accedi con UP Wallet\"). Da smartphone, apri questa pagina dal browser integrato nell'app Universal Profile, oppure usa l'app UP Wallet.",
     noAccount: "Nessun account collegato.",
 
     secretCode: "Codice segreto",
@@ -370,7 +374,7 @@ const I18N = {
     mintBtn: "Crea registro",
     maxRegistriesReached: "Hai raggiunto il numero massimo di registri del tuo piano ({max}).",
     confirmFromWallet: "Conferma nell'app Universal Profile…",
-    openExtensionToSign: "Apri l'estensione o l'app Universal Profile per confermare.",
+    openExtensionToSign: "Conferma nel wallet (estensione o app).",
     txInProgress: "Salvataggio in corso…",
     txPendingConfirmation: "Salvataggio inviato, in attesa di conferma — può richiedere qualche secondo.",
     registryMintedOpening: "Registro creato, apertura in corso…",
@@ -475,22 +479,25 @@ const I18N = {
     pageTitle: "Supplier Trust Registry — ChainIntegrate",
     connecting: "Loading…",
     welcomeTitle: "Welcome to the Supplier Trust Registry",
-    welcomeDesc: "Sign in with your Universal Profile to open your supplier registries.",
+    welcomeDesc: "Sign in with your company's Universal Profile to open your supplier registries: with the UP Wallet or Universal Profiles extension, or with UP Wallet on your phone.",
     readOnlyBanner: "You are viewing this registry in read-only mode: public content only. To manage your registries, sign in with your Universal Profile.",
     shareLinkBtn: "Share link",
     linkCopied: "Link copied. Anyone opening it sees the registry's public content, even without signing in.",
     copyThisLink: "Copy this link:",
     wrongNetworkTitle: "Wrong network",
-    wrongNetworkDesc: "The Universal Profile extension is connected to another network (ID {chainId}). The registry runs on the LUKSO main network.",
+    wrongNetworkDesc: "The wallet is connected to another network (ID {chainId}). The registry runs on the LUKSO main network.",
     switchNetworkBtn: "Switch to the LUKSO network",
-    switchNetworkFailed: "The network could not be switched automatically: select it in the Universal Profile extension and reload the page.",
+    switchNetworkFailed: "The network could not be switched automatically: select it in the wallet and reload the page.",
     connectRejectedTitle: "Sign-in cancelled",
     connectRejectedDesc: "The request was cancelled in the Universal Profile app. You can try again at any time.",
     loadFailedTitle: "Loading failed",
     loadFailedDesc: "The data could not be loaded. Check your connection and try again in a moment.",
     retryBtn: "Try again",
-    connectButton: "Sign in with Universal Profile",
-    connectUpWalletButton: "Sign in with UP Wallet",
+    connectButton: "Sign in",
+    notUpTitle: "A Universal Profile is required",
+    notUpDesc: "The account {account} is not a Universal Profile. Sign in with your company's Universal Profile: with the UP Wallet extension, the Universal Profiles extension or UP Wallet on your phone.",
+    otherWalletBtn: "Choose another wallet",
+    switchNetworkInWallet: "This wallet does not let the site switch network: choose the LUKSO network in the wallet, then reload the page.",
     upWalletError: "UP Wallet connection failed: {msg}",
     logoutBtn: "Sign out",
     averagesLabel: "Average",
@@ -504,7 +511,6 @@ const I18N = {
     footerTelegram: "Telegram support",
     backToTopLabel: "Back to top",
     howItWorksLabel: "How it works",
-    noExtension: "Signing in requires the Universal Profile browser extension, or UP Wallet (\"Sign in with UP Wallet\"). On a smartphone, open this page from the browser built into the Universal Profile app, or use the UP Wallet app.",
     noAccount: "No account connected.",
 
     secretCode: "Secret code",
@@ -564,7 +570,7 @@ const I18N = {
     mintBtn: "Create registry",
     maxRegistriesReached: "You've reached the maximum number of registries on your plan ({max}).",
     confirmFromWallet: "Confirm in the Universal Profile app…",
-    openExtensionToSign: "Open the Universal Profile extension or app to confirm.",
+    openExtensionToSign: "Confirm in your wallet (extension or app).",
     txInProgress: "Saving…",
     txPendingConfirmation: "Sent, waiting for confirmation — this can take a few seconds.",
     registryMintedOpening: "Registry created, opening…",
@@ -685,7 +691,6 @@ function applyStaticTranslations() {
   document.title = t("pageTitle");
   document.documentElement.lang = LANG;
   $("btn-connect").textContent = t("connectButton");
-  $("btn-connect-upwallet").textContent = t("connectUpWalletButton");
   $("btn-logout").textContent = t("logoutBtn");
   $("link-how-it-works").textContent = t("howItWorksLabel");
   $("footer-rights").textContent = t("footerRights");
@@ -935,24 +940,19 @@ async function fetchFromIPFS(uri, expectedHash) {
 }
 
 // =======================================================================
-// CONNESSIONE UP — pagina normale, nessun Grid/iframe. L'estensione UP
-// inietta window.lukso su qualunque pagina (standard EIP-1193, come
-// window.ethereum di MetaMask). Con V2 un indirizzo puo' avere PIU'
+// CONNESSIONE UP — pagina normale, nessun Grid/iframe. Il wallet si sceglie
+// da un elenco (js/wallets.js): estensioni annunciate con EIP-6963, vecchia
+// estensione LUKSO su window.lukso, UP Wallet sul telefono con WalletConnect.
+// Con V2 un indirizzo puo' avere PIU'
 // registri — "quale registro sto guardando" arriva da ?tokenId=0x...
 // nell'URL (per condividere un link diretto), oppure, se assente, si
 // scoprono tutti i registri del visitatore e si mostra una lista.
 // =======================================================================
-// Il provider e' quello scelto: UP Wallet (collegato da connectWithUpWallet
-// o ripreso all'avvio) oppure, di default, l'estensione Universal Profile.
+// Il provider e' quello del wallet scelto (chooseWalletAndConnect, o
+// ripreso all'avvio da restoreWallet); se non c'e' ancora, si sceglie.
 async function connect(reopenTokenId = null) {
-  if (!state.walletProvider) state.walletProvider = window.lukso || null;
-  if (!state.walletProvider && state.readOnlyMode && $("read-only-banner")) {
-    // in sola lettura il registro resta visibile: spiego solo cosa serve per accedere
-    $("read-only-banner").textContent = t("noExtension");
-    return;
-  }
   if (!state.walletProvider) {
-    renderWelcome(t("noExtension"), false);
+    await chooseWalletAndConnect(reopenTokenId);
     return;
   }
   const btn = $("btn-connect");
@@ -965,25 +965,27 @@ async function connect(reopenTokenId = null) {
   }
 }
 
-// Accesso con UP Wallet (WalletConnect): stessa Universal Profile, firme
-// e salvataggi confermati nella finestra di UP Wallet.
-async function connectWithUpWallet(reopenTokenId = null) {
-  let provider;
+// "Accedi": elenco dei wallet (js/wallets.js), poi accesso con quello scelto.
+async function chooseWalletAndConnect(reopenTokenId = null) {
+  let chosen;
   try {
-    provider = await connectUpWallet({ projectId: CONFIG.WALLETCONNECT_PROJECT_ID, lang: () => LANG });
+    chosen = await pickWallet({ projectId: CONFIG.WALLETCONNECT_PROJECT_ID, lang: () => LANG });
   } catch (e) {
     alert(t("upWalletError", { msg: e?.message || String(e) }));
     return;
   }
-  if (!provider) return; // annullato
-  useUpWallet(provider);
+  if (!chosen) return; // annullato
+  useWallet(chosen);
   await connect(reopenTokenId || registryLinkFromUrl());
 }
 
-function useUpWallet(provider) {
+function useWallet({ id, provider }) {
+  state.walletId = id;
   state.walletProvider = provider;
-  // Sessione chiusa da UP Wallet (o "Esci"): si riparte da zero.
-  provider.on("accountsChanged", (accs) => { if (!accs || accs.length === 0) window.location.reload(); });
+  // WalletConnect: sessione chiusa da UP Wallet (o "Esci") → si riparte da zero.
+  if (id === WALLETCONNECT_ID) {
+    provider.on("accountsChanged", (accs) => { if (!accs || accs.length === 0) window.location.reload(); });
+  }
 }
 
 function initReadProvider() {
@@ -1028,13 +1030,15 @@ async function connectAndOpen(reopenTokenId = null) {
     renderConnectError(new Error(t("noAccount")));
     return;
   }
+  // Accesso riuscito: questo wallet si riapre al prossimo caricamento.
+  rememberWallet(state.walletId);
 
   // Ricarica la pagina se l'utente cambia account o rete nell'estensione:
   // registrato PRIMA del controllo di rete, cosi' dopo il cambio di rete
   // (anche dal pulsante qui sotto) la pagina riparte da sola.
-  // (UP Wallet: rete sempre LUKSO, e la chiusura della sessione e' gestita
-  // in useUpWallet.)
-  if (!state.walletProvider.isUpWallet && typeof state.walletProvider.on === "function") {
+  // (WalletConnect: rete sempre LUKSO, e la chiusura della sessione e'
+  // gestita in useWallet.)
+  if (state.walletId !== WALLETCONNECT_ID && typeof state.walletProvider.on === "function") {
     state.walletProvider.on("accountsChanged", () => window.location.reload());
     state.walletProvider.on("chainChanged", () => window.location.reload());
   }
@@ -1045,6 +1049,14 @@ async function connectAndOpen(reopenTokenId = null) {
   const network = await state.ethersProvider.getNetwork();
   if (Number(network.chainId) !== CONFIG.CHAIN_ID) {
     renderWrongNetwork(Number(network.chainId));
+    return;
+  }
+
+  // Serve una Universal Profile: con un account normale (MetaMask, Rabby…)
+  // la firma di accesso non si verifica (isValidSignature sulla UP) e la
+  // Membership non c'e'. Meglio dirlo subito che fallire al primo salvataggio.
+  if (!(await isContractAccount(state.ethersProvider, state.visitorAccount))) {
+    renderNotUniversalProfile();
     return;
   }
 
@@ -1065,7 +1077,6 @@ async function connectAndOpen(reopenTokenId = null) {
 
   $("btn-connect").textContent = shortAddr(state.visitorAccount);
   $("btn-connect").disabled = true;
-  $("btn-connect-upwallet").style.display = "none";
   $("btn-logout").style.display = "inline-block";
 
   const params = new URLSearchParams(window.location.search);
@@ -2686,37 +2697,18 @@ function renderError(msg) {
 // nell'estensione (eth_accounts non vuoto, richiesta silenziosa) si entra
 // direttamente; altrimenti una schermata di benvenuto con il pulsante.
 async function startup() {
-  // Sessione UP Wallet aperta in precedenza: si riprende senza chiedere nulla.
-  if (hasUpWalletSession()) {
-    try {
-      const provider = await resumeUpWallet({ projectId: CONFIG.WALLETCONNECT_PROJECT_ID, lang: () => LANG });
-      if (provider) {
-        useUpWallet(provider);
-        await connect();
-        return;
-      }
-    } catch (e) {
-      console.warn("Sessione UP Wallet non ripresa:", e);
-    }
-  }
-  if (!window.lukso) {
-    // l'estensione a volte inietta window.lukso un istante dopo il caricamento
-    await new Promise(resolve => setTimeout(resolve, 400));
+  // Wallet scelto l'ultima volta (o, senza scelta salvata, sessione
+  // WalletConnect aperta / estensione LUKSO gia' autorizzata): si entra
+  // senza chiedere nulla. Vedi restoreWallet in js/wallets.js.
+  let restored = null;
+  try {
+    restored = await restoreWallet({ projectId: CONFIG.WALLETCONNECT_PROJECT_ID, lang: () => LANG });
+  } catch (e) {
+    console.warn("Wallet non ripreso:", e);
   }
   const linkedRegistry = registryLinkFromUrl();
-  if (!window.lukso) {
-    if (linkedRegistry) await openReadOnly(linkedRegistry);
-    else renderWelcome(t("noExtension"), false);
-    return;
-  }
-  let accounts = [];
-  try {
-    accounts = await Promise.race([
-      window.lukso.request({ method: "eth_accounts" }),
-      new Promise(resolve => setTimeout(() => resolve([]), 3000)),
-    ]);
-  } catch { /* nessuna autorizzazione: schermata di benvenuto */ }
-  if (Array.isArray(accounts) && accounts.length > 0) {
+  if (restored) {
+    useWallet(restored);
     await connect();
   } else if (linkedRegistry) {
     await openReadOnly(linkedRegistry);
@@ -2731,14 +2723,26 @@ function renderWelcome(message, showSignIn) {
       <h3>${t("welcomeTitle")}</h3>
       <p class="muted">${message}</p>
       ${showSignIn ? `<button class="btn" id="welcome-connect" style="margin-top:8px;">${t("connectButton")}</button>` : ""}
-      ${upWalletEnabled() ? `<button class="btn btn-ghost" id="welcome-connect-upwallet" style="margin-top:8px;">${t("connectUpWalletButton")}</button>` : ""}
       <p class="muted" style="margin-top:16px;"><a href="how-it-works.html">${t("howItWorksLabel")}</a></p>
     </div>`;
-  if (showSignIn) $("welcome-connect").addEventListener("click", () => connect());
-  if (upWalletEnabled()) $("welcome-connect-upwallet").addEventListener("click", () => connectWithUpWallet());
+  if (showSignIn) $("welcome-connect").addEventListener("click", () => chooseWalletAndConnect());
 }
 
-const upWalletEnabled = () => !!CONFIG.WALLETCONNECT_PROJECT_ID;
+function renderNotUniversalProfile() {
+  $("btn-connect").disabled = false;
+  $("app-root").innerHTML = `
+    <div class="empty-state">
+      <h3>${t("notUpTitle")}</h3>
+      <p class="muted">${t("notUpDesc", { account: escapeHtml(shortAddr(state.visitorAccount)) })}</p>
+      <button class="btn" id="btn-other-wallet" style="margin-top:8px;">${t("otherWalletBtn")}</button>
+    </div>`;
+  $("btn-other-wallet").addEventListener("click", () => {
+    forgetWallet();
+    state.walletProvider = null;
+    state.walletId = null;
+    chooseWalletAndConnect();
+  });
+}
 
 function renderWrongNetwork(chainId) {
   $("btn-connect").disabled = false;
@@ -2753,8 +2757,10 @@ function renderWrongNetwork(chainId) {
     try {
       await state.walletProvider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x" + CONFIG.CHAIN_ID.toString(16) }] });
       // se l'estensione cambia rete, l'evento chainChanged ricarica la pagina
-    } catch {
-      $("switch-network-status").textContent = t("switchNetworkFailed");
+    } catch (e) {
+      // 4901: il wallet non cambia rete su richiesta del sito (UP Wallet):
+      // la rete si sceglie nel wallet.
+      $("switch-network-status").textContent = isUnsupportedChainError(e) ? t("switchNetworkInWallet") : t("switchNetworkFailed");
     }
   });
 }
@@ -2805,18 +2811,19 @@ function explainRevert(e) {
 // AVVIO
 // =======================================================================
 applyStaticTranslations();
+// "Accedi" (anche dalla consultazione in sola lettura): sempre l'elenco dei
+// wallet, cosi' si puo' scegliere un wallet diverso da quello di prima.
 $("btn-connect").addEventListener("click", () => {
-  // Con l'estensione: si usa l'estensione anche se prima era stato scelto altro.
-  if (!state.walletProvider?.isUpWallet) state.walletProvider = null;
-  connect();
+  state.walletProvider = null;
+  state.walletId = null;
+  chooseWalletAndConnect(registryLinkFromUrl());
 });
-if (upWalletEnabled()) $("btn-connect-upwallet").style.display = "inline-block";
-$("btn-connect-upwallet").addEventListener("click", () => connectWithUpWallet());
 startup();
 $("btn-logout").addEventListener("click", async () => {
-  // Con UP Wallet la sessione WalletConnect si chiude davvero (anche in UP
-  // Wallet), altrimenti al ricaricamento verrebbe ripresa.
-  if (state.walletProvider?.isUpWallet) await state.walletProvider.disconnect().catch(() => {});
+  // "Esci" dimentica il wallet scelto: al ricaricamento non si rientra da
+  // soli. Con WalletConnect la sessione si chiude davvero (anche in UP Wallet).
+  forgetWallet();
+  if (state.walletId === WALLETCONNECT_ID) await state.walletProvider.disconnect().catch(() => {});
   // Nessuno stato locale da salvare — il modo piu' sicuro e pulito di
   // azzerare tutto (chiave di cifratura in memoria, listener, sessione col
   // backend) e' semplicemente ricaricare la pagina da zero.

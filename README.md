@@ -37,7 +37,7 @@ prodotti forniti dall'esterno).
 | **Documenti allegati** (Gold) | Certificati, rapporti, non conformità: seguono la stessa scelta pubblico/privato della valutazione |
 | **Più registri** (Silver, Gold) | Registri separati per categorie di fornitori, ognuno con i propri criteri e un'immagine personalizzata |
 | **Continuità aziendale** | Il contratto supporta il collegamento tra registri in caso di successione aziendale, con doppia conferma |
-| **Accesso con estensione o UP Wallet** | Si accede con l'estensione Universal Profile oppure con UP Wallet (estensione del browser o app per smartphone di ChainIntegrate) tramite WalletConnect: stessa Universal Profile, firme e salvataggi confermati in UP Wallet, sessione ripresa al ricaricamento della pagina |
+| **Accesso con il wallet che preferisci** | "Accedi" mostra i wallet installati nel browser (estensione UP Wallet di ChainIntegrate, estensione Universal Profiles di LUKSO, …) e UP Wallet sul telefono tramite WalletConnect. Si apre sempre quello scelto, anche con più estensioni installate; la scelta resta ricordata fino a "Esci". Serve una Universal Profile: un account normale viene riconosciuto e segnalato subito |
 | **Link condivisibile** | Ogni registro ha un link diretto: chi lo apre ne consulta i contenuti pubblici anche senza estensione e senza accedere |
 | **Condivisione riservata** (Gold) | Una singola valutazione privata, con nome del fornitore e allegato a scelta, resa leggibile a un destinatario esterno (cliente, ente di certificazione, auditor) tramite un link personale. Chi lo riceve non ha bisogno di account né estensione, e la pagina verifica che il contenuto sia identico a quello registrato in origine |
 | **Interfaccia bilingue** | Italiano e inglese, secondo la lingua del browser |
@@ -97,8 +97,8 @@ Browser (index.html / admin.html)
   ├── /shared/…  ───────────────► shared-assets (librerie e font, stesso dominio)
   ├── /api/rpc   ─► Backend ────► nodo RPC LUKSO (solo letture sul contratto del registro)
   ├── /api/auth, /api/ipfs/upload ─► Backend ─► API scrittura nodo IPFS (porta 5001, IP autorizzato)
-  ├── estensione Universal Profile ─► firma delle scritture sul contratto
-  │   oppure UP Wallet ─► relay WalletConnect (firme) + RPC pubblico LUKSO (stime, ricevute)
+  ├── wallet del browser (EIP-6963: UP Wallet, Universal Profiles…) ─► firma delle scritture
+  │   oppure UP Wallet sul telefono ─► relay WalletConnect (firme) + RPC pubblico LUKSO (stime, ricevute)
   └── lettura file ─► ipfs.chainintegrate.it (gateway del nodo, solo file propri)
                       └─ fallback: api.universalprofile.cloud (hash verificato)
 ```
@@ -167,7 +167,8 @@ supplier-trust-registry/
 │   ├── how-it-works.html         guida utente IT/EN
 │   ├── condivisione.html         pagina di chi riceve una condivisione riservata (senza account)
 │   ├── js/                       codice delle pagine (niente script inline: Content-Security-Policy)
-│   ├── js/walletconnect.js       accesso con UP Wallet tramite WalletConnect
+│   ├── js/wallets.js             scelta del wallet (EIP-6963, WalletConnect), scelta ricordata
+│   ├── js/walletconnect.js       UP Wallet sul telefono tramite WalletConnect
 │   ├── vendor/walletconnect/     SignClient 2.25.0 e generatore QR (versioni fissate, SRI)
 │   └── abi.subset.json           ABI estratta dalla compilazione
 ├── backend/
