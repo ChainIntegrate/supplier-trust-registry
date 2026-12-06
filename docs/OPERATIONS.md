@@ -78,8 +78,13 @@ salvataggi firmati con UP Wallet) e il servizio Verify
 (`https://verify.walletconnect.org` e `.com`, anche in `frame-src`: senza,
 UP Wallet mostra il dominio come UNKNOWN). Il project ID di Reown è in
 `frontend/js/app.js` e `frontend/js/admin.js` (`WALLETCONNECT_PROJECT_ID`,
-vuoto = pulsante nascosto); nel pannello di Reown il dominio
+vuoto = voce nascosta); nel pannello di Reown il dominio
 `supplier-trust-registry.chainintegrate.it` deve essere tra quelli ammessi.
+
+**Elenco dei wallet (EIP-6963).** `img-src` ammette `data:` per le icone
+che i wallet del browser inviano con il loro annuncio. I wallet del browser
+non richiedono altre voci nella policy: parlano con la rete dall'estensione,
+non dalla pagina.
 
 Dopo ogni modifica: `sudo nginx -t && sudo systemctl reload nginx` (il solo
 `nginx -t` verifica la sintassi ma non applica nulla).
