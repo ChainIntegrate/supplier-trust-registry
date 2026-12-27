@@ -277,3 +277,30 @@ non confermata
   mostra la media di ciascuna valutazione. Testo corretto.
 - ✅ **D1** — `backend/.env.example` allineato: via Pinata, porta 3011,
   contratto V3 mainnet, nuova variabile `IPFS_API_URL`.
+
+## Da verificare dal vivo
+
+Funzioni provate solo con test automatici (wallet simulati, vedi
+`tests/e2e/`), da confermare con i wallet veri:
+
+- ⏳ **Estensione UP Wallet** (0.2.x, EIP-6963): sito collegato dal pannello
+  "Siti collegati", "Accedi" → UP Wallet, firma di accesso (verificata con
+  `isValidSignature` sulla UP, chiave del dispositivo) e un salvataggio.
+- ⏳ **UP Wallet sul telefono** (WalletConnect): il collegamento funziona
+  (provato dal titolare); restano da provare firma di accesso, un
+  salvataggio, dominio mostrato da UP Wallet (non UNKNOWN), ripresa al
+  ricaricamento ed "Esci".
+- ⏳ **Pagina admin** con UP Wallet.
+
+## Possibili passi successivi (non decisi)
+
+- **Release `v3.0`** su GitHub, a segnare "audit completato".
+- **Scelta del wallet nel Traceability Registry**: lo stesso
+  `frontend/js/wallets.js` (EIP-6963 + WalletConnect); oggi il Traceability
+  ha solo estensione LUKSO e WalletConnect, quindi non vede l'estensione
+  UP Wallet 0.2.x.
+- **Traceability su `shared-assets`**, con la versione di erc725.js fissata.
+- **Script del controllo mensile** descritto in `docs/OPERATIONS.md`.
+- **Script di deploy in `package.json`**: `deploy:testnet` e
+  `deploy:mainnet` usano ancora `scripts/deploy.js` (V1) invece di
+  `scripts/deploy-v3.js`. Il README indica già il comando corretto.
