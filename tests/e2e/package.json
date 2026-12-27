@@ -1,0 +1,13 @@
+{
+  "name": "supplier-trust-registry-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Test end-to-end del frontend con wallet, RPC e IPFS simulati",
+  "scripts": {
+    "test:wallets": "node wallets.mjs"
+  },
+  "dependencies": {
+    "ethers": "6.13.4",
+    "playwright-core": "^1.49.0"
+  }
+}

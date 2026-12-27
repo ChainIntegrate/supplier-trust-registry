@@ -177,11 +177,13 @@ supplier-trust-registry/
 │   ├── ipfs.js                   upload verso il nodo IPFS
 │   └── .env.example              variabili d'ambiente (senza segreti)
 ├── nginx/security-headers.conf   intestazioni di sicurezza (CSP) da includere in Nginx
+├── tests/e2e/                    test end-to-end del frontend (wallet, RPC e IPFS simulati)
 ├── scripts/                      deploy dei contratti (deploy-v3.js per la V3)
 ├── docs/
 │   ├── AUDIT.md                  dettaglio dell'audit
 │   └── OPERATIONS.md             guida operativa (VPS, Nginx, IPFS, controllo mensile)
 ├── hardhat.config.js             reti LUKSO e verifica su Blockscout
+├── CLAUDE.md                     regole di lavoro sul repository
 └── LICENSE                       tutti i diritti riservati
 ```
 
