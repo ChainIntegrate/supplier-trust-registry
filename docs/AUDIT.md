@@ -295,10 +295,12 @@ Funzioni provate solo con test automatici (wallet simulati, vedi
 ## Possibili passi successivi (non decisi)
 
 - **Release `v3.0`** su GitHub, a segnare "audit completato".
-- **Scelta del wallet nel Traceability Registry**: lo stesso
-  `frontend/js/wallets.js` (EIP-6963 + WalletConnect); oggi il Traceability
-  ha solo estensione LUKSO e WalletConnect, quindi non vede l'estensione
-  UP Wallet 0.2.x.
+- **Allineare la scelta del wallet con il Traceability Registry**, che ha
+  un modulo suo (`frontend/traceability-wallets.js`, PR #32 e #33 di quel
+  repo). Differenza principale: lì "Disconnetti" chiede all'estensione di
+  revocare l'autorizzazione (`wallet_revokePermissions`, EIP-2255), qui
+  "Esci" dimentica solo la scelta e il prossimo "Accedi" con la stessa
+  estensione non chiede di nuovo il permesso.
 - **Traceability su `shared-assets`**, con la versione di erc725.js fissata.
 - **Script del controllo mensile** descritto in `docs/OPERATIONS.md`.
 - **Script di deploy in `package.json`**: `deploy:testnet` e
